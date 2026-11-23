@@ -84,9 +84,13 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 ## Phase 5 — REST API + admin auth (REMAINING)
 
 Endpoints per `AGENTS.md` (including the added `GET /api/customers`, `POST /api/customers`,
-`GET /api/inventory`). HTTP Basic single admin from `ADMIN_USERNAME`/`ADMIN_PASSWORD`; `/api/reports/**`
-and `POST /api/inventory/restock` protected, everything else open. Error contract via
-`@RestControllerAdvice`. Gate: MockMvc happy + failure path per endpoint, 401 without credentials.
+`GET /api/inventory`). Admin auth is **JWT in an HttpOnly cookie**: `POST /api/auth/login` verifies the
+env-configured admin against a BCrypt hash, issues an HS256 JWT (`JWT_SECRET`, ~8h) as `admin_token`,
+also accepted as `Authorization: Bearer` for curl/Postman. Never in a URL/query string. CSRF stays on via
+the double-submit cookie (`XSRF-TOKEN` + `X-XSRF-TOKEN`), CORS `allowCredentials=true` with explicit
+origins. Protected: `/api/reports/**`, `GET /api/inventory`, `POST /api/inventory/restock`,
+`/api/auth/me`, `/api/auth/logout`. Error contract via `@RestControllerAdvice`. Gate: MockMvc happy +
+failure path per endpoint, 401 without a valid cookie/bearer token, 403 on CSRF failures.
 
 ## Phase 6 — WebSocket (REMAINING)
 
@@ -106,8 +110,8 @@ checkout, 409 handling. Gate: component tests for cart math and stock-out.
 
 ## Phase 9 — Admin dashboard `/admin` (REMAINING)
 
-Login gate (Basic auth in `sessionStorage`), KPI cards, `/topic/alerts` toasts, tabs: customer activity,
-branch breakdown, stock monitor + restock. Gate: tests for auth gate, alert toast, restock mutation.
+Login gate (JWT cookie via `POST /api/auth/login`), KPI cards, `/topic/alerts` toasts, tabs: customer
+activity, branch breakdown, stock monitor + restock. Gate: tests for auth gate, alert toast, restock mutation.
 
 ## Phase 10 — Deployment + docs (REMAINING)
 
@@ -123,7 +127,9 @@ demo script.
 | 2026-11-23 | JDK 27 + Spring Boot 4.2 (user choice). Lombok/Mockito verified working. |
 | 2026-11-23 | Tests run against the Neon **test branch** (`DATABASE_URL_TEST`), not Testcontainers/H2. |
 | 2026-11-23 | Frontend: Vite + React + TypeScript + Tailwind + shadcn/ui. |
-| 2026-11-23 | Admin auth: HTTP Basic, env credentials, stateless; only admin endpoints protected. |
+| 2026-11-23 | Admin auth: **JWT (HS256) in an HttpOnly cookie** + `Authorization: Bearer` accepted, login endpoint,
+      BCrypt-verified env credentials. Replaces the earlier HTTP Basic plan. CSRF double-submit stays on
+      because auth is cookie-based. Tokens are never placed in URLs/query strings. |
 | 2026-11-23 | Added endpoints the brief implies but omits: `GET /api/inventory` (all branches),
       `GET /api/customers?phone=`, `POST /api/customers`. |
 | 2026-11-23 | Deploy artifacts deferred to Phase 10. |

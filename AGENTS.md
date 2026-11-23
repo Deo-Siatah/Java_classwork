@@ -84,11 +84,24 @@ No implementation PR without tests. A behaviour that only exists in code and not
 ## Auth
 
 - Customer surface is open: branches, drinks, inventory reads, customers, orders.
-- Admin surface is HTTP Basic, single account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (env only, never
-  committed), role `ADMIN`. Protected: `/api/reports/**`, `POST /api/inventory/restock`.
-- `/admin` in React shows a login gate and keeps credentials in `sessionStorage`; every admin request sends
-  `Authorization: Basic ...`. A 401 clears the stored credentials and returns to the gate.
-- CSRF disabled (stateless Basic, no cookies). Sessions stateless. No JWT.
+- Admin surface: one account from `ADMIN_USERNAME` / `ADMIN_PASSWORD` (env only, never committed).
+  `POST /api/auth/login` verifies the BCrypt password and issues a signed JWT (HS256, `JWT_SECRET`,
+  ~8h expiry, claims `sub` + `role=ADMIN`).
+- The JWT is delivered as an **HttpOnly cookie** (`admin_token`, `Secure`, `SameSite=None` in production)
+  and is also accepted as `Authorization: Bearer <jwt>` for curl/Postman.
+- **Never put the token in a query string or path.** Tokens in URLs leak through server logs, proxy logs,
+  `Referer` headers and browser history. Cookies + headers only.
+- Because auth rides on a cookie, CSRF protection stays **on** for unsafe admin methods using the
+  double-submit pattern: `XSRF-TOKEN` cookie + `X-XSRF-TOKEN` header (Axios configured with
+  `withCredentials` and `xsrfCookieName`/`xsrfHeaderName`). CORS uses `allowCredentials=true` with
+  explicit origins — never `*`.
+- Protected: `/api/reports/**`, `GET /api/inventory`, `POST /api/inventory/restock`,
+  `/api/auth/me`, `/api/auth/logout`.
+- `/admin` in React shows a login gate; a 401 clears local auth state and returns to the gate.
+  Logout clears the cookie server-side.
+- Cross-site cookie caveat: Vercel (frontend) and Render (backend) are different sites, so the browser
+  treats the cookie as third-party. `SameSite=None; Secure` is required, and Safari/ITP + private modes may
+  still drop it. If that bites, fall back to keeping the JWT in memory and sending `Authorization: Bearer`.
 
 ## Testing rules (backend)
 
@@ -126,6 +139,9 @@ No implementation PR without tests. A behaviour that only exists in code and not
 | GET | `/api/reports/grand-total` | admin |
 | GET | `/api/reports/customer-orders` | admin |
 | GET | `/api/health` | open |
+| POST | `/api/auth/login` | open |
+| GET | `/api/auth/me` | admin |
+| POST | `/api/auth/logout` | admin |
 
 ### WebSocket (`/ws-stock-alerts`, STOMP + SockJS)
 
