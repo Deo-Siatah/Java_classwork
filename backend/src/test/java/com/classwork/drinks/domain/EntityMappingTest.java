@@ -9,6 +9,7 @@ import com.classwork.drinks.repository.InventoryRepository;
 import com.classwork.drinks.repository.OrderRepository;
 import com.classwork.drinks.support.IntegrationTestBase;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
@@ -36,16 +37,19 @@ class EntityMappingTest extends IntegrationTestBase {
         Branch branch = branchRepository.findByBranchName("NAKURU").orElseThrow();
         Drink tusker = drinkRepository.findByBrandName("Tusker Lager 500ml").orElseThrow();
         Customer customer = customerRepository.save(new Customer("Wanjiku Kamau", "0712345678"));
+        BigDecimal unitPrice = tusker.getUnitPrice();
 
         Order order = new Order(customer, branch);
-        order.addItem(new OrderItem(tusker, 3, tusker.getUnitPrice()));
-        order.addItem(new OrderItem(tusker, 2, tusker.getUnitPrice()));
-        order.setTotalAmount(new BigDecimal("1100.00"));
+        order.addItem(new OrderItem(tusker, 3, unitPrice));
+        order.addItem(new OrderItem(tusker, 2, unitPrice));
+        order.setTotalAmount(unitPrice.multiply(new BigDecimal("5")).setScale(2, RoundingMode.HALF_UP));
         Order saved = orderRepository.saveAndFlush(order);
 
         assertThat(saved.getItems()).hasSize(2);
-        assertThat(saved.getItems().get(0).getSubtotal()).isEqualByComparingTo("660.00");
-        assertThat(saved.getItems().get(1).getSubtotal()).isEqualByComparingTo("440.00");
+        assertThat(saved.getItems().get(0).getSubtotal())
+                .isEqualByComparingTo(unitPrice.multiply(new BigDecimal("3")).setScale(2, RoundingMode.HALF_UP));
+        assertThat(saved.getItems().get(1).getSubtotal())
+                .isEqualByComparingTo(unitPrice.multiply(new BigDecimal("2")).setScale(2, RoundingMode.HALF_UP));
         assertThat(saved.getOrderDate()).isNotNull();
         assertThat(saved.getOrderDate().getOffset()).isEqualTo(ZoneOffset.UTC);
     }
@@ -58,12 +62,12 @@ class EntityMappingTest extends IntegrationTestBase {
 
         Order order = new Order(customer, branch);
         order.addItem(new OrderItem(juice, 1, juice.getUnitPrice()));
-        order.setTotalAmount(new BigDecimal("250.00"));
+        order.setTotalAmount(juice.getUnitPrice());
         Order saved = orderRepository.saveAndFlush(order);
 
         Order reloaded = orderRepository.findById(saved.getOrderId()).orElseThrow();
         assertThat(reloaded.getTotalAmount().scale()).isEqualTo(2);
-        assertThat(reloaded.getTotalAmount()).isEqualByComparingTo("250.00");
+        assertThat(reloaded.getTotalAmount()).isEqualByComparingTo(juice.getUnitPrice());
         assertThat(reloaded.getOrderDate()).isBefore(OffsetDateTime.now(ZoneOffset.UTC).plusMinutes(1));
     }
 

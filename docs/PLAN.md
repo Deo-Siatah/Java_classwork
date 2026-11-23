@@ -9,7 +9,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 1 | Schema migrations on Neon (dev + test) | **DONE** |
 | 2 | Backend test harness (Neon test DB, dbmate, truncation) | **DONE** |
 | 3 | Domain entities + repositories | **DONE** |
-| 4 | Order processing service (stock deduction, totals, alerts) | REMAINING |
+| 4 | Order processing service (stock deduction, totals, alerts) | **DONE** |
 | 5 | REST API + admin auth | REMAINING |
 | 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | REMAINING |
 | 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | REMAINING |
@@ -65,11 +65,21 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 - [x] `BranchSales` projection record
 - [x] 19 tests green; Hibernate `ddl-auto: validate` passes against the migrated schema
 
-## Phase 4 — Order processing service (REMAINING)
+## Phase 4 — Order processing service — DONE (2026-11-23)
 
-Validation of branch/drink/customer, atomic stock deduction (`quantity >= :qty` in the UPDATE),
-order + items persistence, server-side totals, low-stock detection, event publish. Gate: oversell
-concurrency test fails correctly (one order wins, one gets 409 `INSUFFICIENT_STOCK`).
+- [x] `PlaceOrderCommand` (customerId, branchId, items[drinkId, quantity]) — deliberately carries **no**
+      prices, so a tampered client cannot change what is charged
+- [x] `PlacedOrder` result record
+- [x] `OrderService.placeOrder` `@Transactional`: validates, resolves customer/branch, merges duplicate
+      drink lines, deducts each line atomically, prices from the catalogue, totals server-side, flushes,
+      collects low-stock alerts, publishes `OrderPlacedEvent`
+- [x] Errors: `InvalidOrderException` (400), `ResourceNotFoundException` (404),
+      `InsufficientStockException` carrying branch/drink/requested/available (409)
+- [x] `LowStockAlert` + `OrderPlacedEvent` payload records for the realtime layer
+- [x] Alerts fire only when the post-deduction balance is **below** `min_threshold`
+- [x] Rollback proven: a failing second line leaves the first deduction untouched and no order behind
+- [x] Oversell proven: two concurrent orders for the last 3 units — exactly one wins, stock lands on 0
+- [x] 12 service tests green (39 total)
 
 ## Phase 5 — REST API + admin auth (REMAINING)
 
@@ -119,3 +129,7 @@ demo script.
 | 2026-11-23 | Deploy artifacts deferred to Phase 10. |
 | 2026-11-23 | Spring Boot 4 uses Jackson 3: `spring.jackson.serialization.write-dates-as-timestamps` was removed
       (fails property binding). ISO-8601 is the Jackson 3 default, so the setting was dropped. |
+| 2026-11-23 | Branches/drinks are reference data and are never truncated; tests that reprice a drink restore it in
+      `@AfterEach`, and money assertions derive from the catalogue price instead of hardcoded seed values. |
+| 2026-11-23 | Ordering never pre-checks stock: the conditional `UPDATE ... WHERE quantity >= :qty` *is* the check,
+      so concurrent orders cannot oversell. |
