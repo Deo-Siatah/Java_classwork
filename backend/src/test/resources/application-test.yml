@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    # supplied at runtime by IntegrationTestBase via DATABASE_URL_TEST
+    url: ${DATABASE_URL_TEST:jdbc:postgresql://localhost:5432/drinks_test?sslmode=disable}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+logging:
+  level:
+    org.hibernate.SQL: WARN

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md", "docs/PLAN.md"],
+  "formatter": true,
+  "watcher": {
+    "ignore": [
+      "backend/target/**",
+      "frontend/node_modules/**",
+      "frontend/dist/**",
+      "frontend/coverage/**"
+    ]
+  },
+  "permissions": [
+    { "action": "edit", "resource": "backend/.env", "effect": "ask" },
+    { "action": "edit", "resource": ".env*", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "*dbmate*drop*", "effect": "ask" }
+  ],
+  "commands": {
+    "verify": {
+      "description": "Run the full quality gate: backend tests, frontend tests, frontend build",
+      "template": "Run the full quality gate from AGENTS.md: `cd backend; .\\mvnw.cmd test`, then `cd frontend; npm run test -- --run`, then `cd frontend; npm run build`. Report each result and fix only failures caused by the current phase's changes."
+    },
+    "red": {
+      "description": "Start the next TDD cycle with one failing test",
+      "template": "Following AGENTS.md TDD protocol, read docs/PLAN.md for the current in-progress phase, write ONE failing test for the next unproven behaviour, run it, and show me the failure output. Do not write production code yet."
+    },
+    "green": {
+      "description": "Make the current failing test pass with minimal code",
+      "template": "Following AGENTS.md, implement the minimum production code to make the current failing test pass, then run the whole affected suite and report the result. Do not add unrequested behaviour."
+    },
+    "phase": {
+      "description": "Update docs/PLAN.md phase status",
+      "template": "Update docs/PLAN.md: review which phases are complete versus remaining against the repo state, mark each section DONE / IN PROGRESS / REMAINING with today's date, and summarise the change. Do not change any other file."
+    },
+    "migrate": {
+      "description": "Create and apply a dbmate migration",
+      "template": "Create a new dbmate migration in db/migrations for the schema change I describe, then apply it to the dev database with `dbmate --env-file backend/.env --migrations-dir db/migrations up`. Include a working `-- migrate:down` section and keep it aligned with the JPA entities."
+    }
+  }
+}
