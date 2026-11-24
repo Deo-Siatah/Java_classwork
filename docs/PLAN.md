@@ -1,7 +1,7 @@
 # Build Plan & Status
 
 Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = current phase ·
-**REMAINING** = not started. Last updated: **2026-11-23**.
+**REMAINING** = not started. Last updated: **2026-11-24**.
 
 | Phase | Title | Status |
 | :--- | :--- | :--- |
@@ -10,7 +10,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 2 | Backend test harness (Neon test DB, dbmate, truncation) | **DONE** |
 | 3 | Domain entities + repositories | **DONE** |
 | 4 | Order processing service (stock deduction, totals, alerts) | **DONE** |
-| 5 | REST API + admin auth | REMAINING |
+| 5 | REST API + admin auth | **DONE** |
 | 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | REMAINING |
 | 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | REMAINING |
 | 8 | Customer order view `/order` | REMAINING |
@@ -81,16 +81,25 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 - [x] Oversell proven: two concurrent orders for the last 3 units — exactly one wins, stock lands on 0
 - [x] 12 service tests green (39 total)
 
-## Phase 5 — REST API + admin auth (REMAINING)
+## Phase 5 — REST API + admin auth — DONE (2026-11-24)
 
-Endpoints per `AGENTS.md` (including the added `GET /api/customers`, `POST /api/customers`,
-`GET /api/inventory`). Admin auth is **JWT in an HttpOnly cookie**: `POST /api/auth/login` verifies the
-env-configured admin against a BCrypt hash, issues an HS256 JWT (`JWT_SECRET`, ~8h) as `admin_token`,
-also accepted as `Authorization: Bearer` for curl/Postman. Never in a URL/query string. CSRF stays on via
-the double-submit cookie (`XSRF-TOKEN` + `X-XSRF-TOKEN`), CORS `allowCredentials=true` with explicit
-origins. Protected: `/api/reports/**`, `GET /api/inventory`, `POST /api/inventory/restock`,
-`/api/auth/me`, `/api/auth/logout`. Error contract via `@RestControllerAdvice`. Gate: MockMvc happy +
-failure path per endpoint, 401 without a valid cookie/bearer token, 403 on CSRF failures.
+- [x] `SecurityConfig`: stateless chain, cookie JWT filter, CSRF double-submit repo, JSON 401/403 handlers,
+      explicit-origin CORS with credentials (rejects `*`), route table per `AGENTS.md`
+- [x] `JwtService` / `JwtAuthFilter` / `AuthService` / `AuthCookieFactory` / `AuthController` — HS256 via
+      JJWT 0.12.6, HttpOnly `admin_token` cookie (`Secure`/`SameSite` from env), bearer also accepted
+- [x] `POST /api/auth/login` (open, BCrypt check, 401 envelope without `WWW-Authenticate`),
+      `GET /api/auth/me`, `POST /api/auth/logout` (clears cookie)
+- [x] Controllers + services: `Catalog` (branches, drinks, per-branch inventory), `Customer`
+      (search by phone, register with duplicate 409), `Order` (201 with receipt lines), `InventoryAdmin`
+      (all-branch stock, restock), `Report` (sales-by-branch, grand-total, customer-orders), `Health`
+- [x] DTO records for every response/request; entities stay inside the service layer
+- [x] `@RestControllerAdvice` error envelope for 400 validation/malformed JSON, 404, 409 stock/duplicate,
+      401 admin, 500 fallback; security filters emit the same shape
+- [x] CSRF enforced on admin mutations only (login and the open customer/order POSTs are exempt because
+      they carry no admin cookie); a cookie-authenticated restock without `X-XSRF-TOKEN` is 403
+- [x] `CsrfErrorBodyFilter` replaces Spring Security 7's bodyless 403 with the standard envelope, since
+      `CsrfConfigurer` no longer exposes the filter's denied handler
+- [x] 38 API tests green; full suite **77/77 green**
 
 ## Phase 6 — WebSocket (REMAINING)
 
@@ -139,3 +148,8 @@ demo script.
       `@AfterEach`, and money assertions derive from the catalogue price instead of hardcoded seed values. |
 | 2026-11-23 | Ordering never pre-checks stock: the conditional `UPDATE ... WHERE quantity >= :qty` *is* the check,
       so concurrent orders cannot oversell. |
+| 2026-11-24 | JWT uses JJWT 0.12.6 (`jjwt-api`/`impl`/`jackson`). Secret must be ≥32 bytes or startup fails. |
+| 2026-11-24 | CSRF applies only to admin mutations. The open customer/order POSTs carry no admin cookie, so
+      requiring `X-XSRF-TOKEN` there would break the public SPA without protecting anything. |
+| 2026-11-24 | Spring Security 7's `CsrfConfigurer` no longer exposes the filter's denied handler, so
+      `CsrfErrorBodyFilter` wraps `sendError(403)` and writes the standard error envelope instead. |

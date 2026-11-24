@@ -3,6 +3,7 @@ package com.classwork.drinks.repository;
 import com.classwork.drinks.domain.Order;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -23,6 +24,12 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     @EntityGraph(attributePaths = {"customer", "branch"})
     List<Order> findByCustomerCustomerIdOrderByOrderDateDesc(int customerId);
+
+    @EntityGraph(attributePaths = {"customer", "branch"})
+    List<Order> findAllByOrderByOrderDateDesc();
+
+    @EntityGraph(attributePaths = {"customer", "branch", "items", "items.drink"})
+    Optional<Order> findWithItemsByOrderId(Integer orderId);
 
     @EntityGraph(attributePaths = {"customer", "branch"})
     List<Order> findByBranchBranchIdOrderByOrderDateDesc(int branchId);

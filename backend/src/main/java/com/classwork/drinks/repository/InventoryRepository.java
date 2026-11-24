@@ -29,6 +29,14 @@ public interface InventoryRepository extends JpaRepository<Inventory, Integer> {
             """)
     List<Inventory> findAllForBranch(@Param("branchId") int branchId);
 
+    @Query("""
+            select i from Inventory i
+            join fetch i.drink
+            join fetch i.branch
+            order by i.branch.branchId, i.drink.brandName
+            """)
+    List<Inventory> findAllWithDetails();
+
     /**
      * Atomic conditional deduction: the row only changes when the balance covers the order. Returns 0
      * when the branch is out of stock, which the service maps to 409.
