@@ -11,6 +11,7 @@ state, update `docs/PLAN.md` in the same commit.
 ```
 db/migrations/          dbmate migrations (the ONLY source of schema truth)
 db/seed-dev.sql         optional demo data, never applied automatically
+pom.xml                 IDE-only Maven aggregator so VS Code imports backend/ (nested poms are ignored)
 backend/                Spring Boot 4.2 / Java 27 / Maven wrapper (com.classwork.drinks)
   src/main/java/com/classwork/drinks/
     config/             security, CORS, WebSocket, datasource, Jackson

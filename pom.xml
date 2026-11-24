@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+
+	<!--
+	  Aggregator that exists so IDEs opening the repository root can discover the Maven module.
+	  The Java extension only looks for pom.xml at the workspace root (nested poms are ignored), so
+	  without this file the whole repo is treated as an "invisible project" with no dependencies.
+	  Build and test from backend\mvnw.cmd; this file declares no plugins and no parent.
+	-->
+	<groupId>com.classwork</groupId>
+	<artifactId>drinks-parent</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<packaging>pom</packaging>
+	<name>drinks-parent</name>
+
+	<modules>
+		<module>backend</module>
+	</modules>
+</project>

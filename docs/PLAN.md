@@ -153,3 +153,6 @@ demo script.
       requiring `X-XSRF-TOKEN` there would break the public SPA without protecting anything. |
 | 2026-11-24 | Spring Security 7's `CsrfConfigurer` no longer exposes the filter's denied handler, so
       `CsrfErrorBodyFilter` wraps `sendError(403)` and writes the standard error envelope instead. |
+| 2026-11-24 | Added a root `pom.xml` aggregator (`pom` packaging, module `backend`) because vscode-java's Maven
+      importer only checks the workspace root for `pom.xml`; without it the monorepo became an "invisible
+      project" with a bare JRE classpath and thousands of false errors. Builds still use `backend\mvnw.cmd`. |

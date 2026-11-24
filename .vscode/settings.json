@@ -4,6 +4,12 @@
   "java.project.importOnFirstTimeStartup": "automatic",
   "java.maven.downloadSources": false,
   "java.import.generatesMetadataFilesAtProjectRoot": false,
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/target/**",
+    "**/dist/**"
+  ],
   "files.exclude": {
     "**/target": true,
     "**/node_modules": true
