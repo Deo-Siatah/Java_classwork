@@ -13,7 +13,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 5 | REST API + admin auth | **DONE** |
 | 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | **DONE** |
 | 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | **DONE** |
-| 8 | Customer order view `/order` | REMAINING |
+| 8 | Customer order view `/order` | **DONE** |
 | 9 | Admin dashboard `/admin` (auth gate, KPIs, 3 tabs, restock) | REMAINING |
 | 10 | Deployment artifacts + docs | REMAINING |
 
@@ -129,10 +129,23 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 - [x] Vitest + RTL + jest-dom + MSW 3 harness (`test/setup.ts`, `test/server.ts`, `renderWithProviders`)
 - [x] 13 tests green; `npm run build` green; red step observed first (four suites, unresolved modules)
 
-## Phase 8 — Customer order view `/order` (REMAINING)
+## Phase 8 — Customer order view `/order` — DONE (2026-11-25)
 
-Branch lock (NAKURU/MOMBASA/KISUMU), customer search/register, catalog with live stock, cart drawer,
-checkout, 409 handling. Gate: component tests for cart math and stock-out.
+- [x] `features/order/cart.ts` — pure cart model: merge duplicates, clamp to branch stock, drop lines at
+      zero, total in **cents** so `3 × 49.99 + 0.02` is exactly `149.99`
+- [x] `features/order/hooks.ts` — `useBranches` (filtered to NAKURU/MOMBASA/KISUMU), `useBranchInventory`,
+      `useCustomerLookup` (404 → `null`, not an error), `useRegisterCustomer`, `usePlaceOrder`
+- [x] Branch lock: only the three customer branches render; changing branch clears the cart because stock
+      differs per branch
+- [x] Customer step: search by phone, register first-time buyers, then "Ordering for …"
+- [x] Catalogue with live stock, per-unit KES price, sold-out rows disabled
+- [x] Cart with ±/remove, per-line subtotal, total, and a checkout button gated on customer + lines
+- [x] Checkout posts only `customerId`, `branchId` and `{drinkId, quantity}` — no client price ever leaves
+      the browser (asserted on the request body)
+- [x] 409 shows the server message in `role="alert"`, keeps the cart, and refreshes branch stock
+      (`onSettled` invalidation), so a lost race cannot leave stale quantities on screen
+- [x] Receipt card with server total and line subtotals
+- [x] 13 new tests (7 cart, 6 page); frontend suite **26/26 green**; `npm run build` green; red observed first
 
 ## Phase 9 — Admin dashboard `/admin` (REMAINING)
 
@@ -191,3 +204,11 @@ demo script.
 | 2026-11-25 | MSW 3 renamed `listen({ onUnhandledRequest })` to `listen({ onUnhandledFrame })`. |
 | 2026-11-25 | Tailwind 4 via `@tailwindcss/vite` and CSS variables — no `tailwind.config.js`. shadcn
       primitives (`button`, `card`) are vendored copies rather than CLI output, so installs stay deterministic. |
+| 2026-11-25 | Cart math rounds to cents before summing. The UI total is advisory only: the server still
+      prices and totals every order from `drinks.unit_price`. |
+| 2026-11-25 | `formatMoney` emits a non-breaking space (U+00A0) after `Ksh`. Testing Library normalizes the
+      DOM text but not the query string, so money assertions use patterns like `/371\.00/`. |
+| 2026-11-25 | Branch changes clear the cart: stock is per branch, and carrying quantities across would show
+      availability that does not exist. |
+| 2026-11-25 | A 404 from `GET /api/customers?phone=` is a normal "not registered" answer, so the query
+      maps it to `null` instead of entering an error state. |

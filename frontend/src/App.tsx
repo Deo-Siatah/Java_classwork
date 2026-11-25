@@ -2,7 +2,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 
 import { AdminPage } from "@/routes/AdminPage";
 import { NotFoundPage } from "@/routes/NotFoundPage";
-import { OrderPage } from "@/routes/OrderPage";
+import { OrderPage } from "@/features/order/OrderPage";
 
 export default function App() {
   return (
