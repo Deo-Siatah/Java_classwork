@@ -8,7 +8,8 @@
     "**/node_modules/**",
     "**/.metadata/**",
     "**/target/**",
-    "**/dist/**"
+    "**/dist/**",
+    "**/scratch/**"
   ],
   "files.exclude": {
     "**/target": true,
@@ -23,5 +24,6 @@
   "files.watcherExclude": {
     "**/target/**": true,
     "**/node_modules/**": true
-  }
+  },
+  "java.compile.nullAnalysis.mode": "automatic"
 }
