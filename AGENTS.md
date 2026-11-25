@@ -41,7 +41,7 @@ JDK 27 on PATH, Node 22+, `dbmate` 2.33+, Docker optional. No global Maven — a
 | Migrate test DB | `$env:DATABASE_URL=$env:DATABASE_URL_TEST; dbmate ... up` |
 | New migration | `dbmate new <snake_case_name>` then edit the file |
 | Frontend dev | `cd frontend; npm run dev` |
-| Frontend tests | `cd frontend; npm run test -- --run` |
+| Frontend tests | `cd frontend; npx vitest run` |
 | Full gate | `docs/PLAN.md` → Phase gates |
 
 Tests need `DATABASE_URL_TEST` in `backend/.env`. Integration tests run the migrations with `dbmate`
@@ -116,8 +116,11 @@ No implementation PR without tests. A behaviour that only exists in code and not
 
 - TypeScript `strict`, no `any` in app code. Shared API types in `src/types/api.ts` mirror backend DTOs.
 - React Query for every server state read/write; query keys from `src/lib/queryKeys.ts`. No `useEffect` fetching.
-- Axios instance in `src/lib/api.ts` with base URL from `VITE_API_BASE_URL`; admin calls attach Basic auth.
-- STOMP client in `src/lib/realtime.ts` using `VITE_WS_URL`; `sockjs-client` needs a `global` shim in Vite.
+- Axios instance in `src/lib/api.ts` with base URL from `VITE_API_BASE_URL`; `withCredentials` plus
+  `XSRF-TOKEN`/`X-XSRF-TOKEN` (and `withXSRFToken: true`, because Vercel → Render is cross-origin).
+  The **fetch** adapter is selected explicitly so MSW can intercept requests in jsdom.
+- STOMP client in `src/lib/realtime.ts` using `VITE_WS_URL`; without it, SockJS against the API origin.
+  `sockjs-client` needs a `global` shim in Vite.
 - Money rendering: `Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" })`.
 - Branch selector locks to NAKURU / MOMBASA / KISUMU. NAIROBI appears only in admin views.
 - Component tests: Vitest + React Testing Library + MSW. No snapshot tests.

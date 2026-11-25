@@ -12,7 +12,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 4 | Order processing service (stock deduction, totals, alerts) | **DONE** |
 | 5 | REST API + admin auth | **DONE** |
 | 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | **DONE** |
-| 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | REMAINING |
+| 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | **DONE** |
 | 8 | Customer order view `/order` | REMAINING |
 | 9 | Admin dashboard `/admin` (auth gate, KPIs, 3 tabs, restock) | REMAINING |
 | 10 | Deployment artifacts + docs | REMAINING |
@@ -116,10 +116,18 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
       and reports still flowing when nothing is below threshold
 - [x] Full suite **80/80 green**
 
-## Phase 7 — Frontend scaffold (REMAINING)
+## Phase 7 — Frontend scaffold — DONE (2026-11-25)
 
-Vite + React + TS + Tailwind + shadcn/ui, router (`/order`, `/admin`), Axios instance, React Query,
-STOMP client, shared types, Vitest + RTL + MSW. Gate: build + placeholder route tests.
+- [x] Vite 8 + React 19 + TypeScript 7 (`strict`, no `any`), `@` → `src` alias, `tsc --noEmit` in the build
+- [x] Tailwind 4 through `@tailwindcss/vite` (no `tailwind.config.js`) with shadcn CSS-variable theme;
+      `components.json`, `cn()` helper, `Button` (cva + Slot) and `Card` primitives
+- [x] Router (`/` → `/order`, `/order`, `/admin`, `*` → not found) with a shared header nav
+- [x] `src/types/api.ts` mirroring every backend DTO plus the two STOMP payloads
+- [x] `lib/api.ts` — Axios with `VITE_API_BASE_URL`, cookies, `XSRF-TOKEN`/`X-XSRF-TOKEN`, fetch adapter
+- [x] `lib/queryKeys.ts` key factory; `lib/money.ts` KES formatter; `lib/realtime.ts` STOMP client
+      (native `VITE_WS_URL` or SockJS fallback)
+- [x] Vitest + RTL + jest-dom + MSW 3 harness (`test/setup.ts`, `test/server.ts`, `renderWithProviders`)
+- [x] 13 tests green; `npm run build` green; red step observed first (four suites, unresolved modules)
 
 ## Phase 8 — Customer order view `/order` (REMAINING)
 
@@ -173,3 +181,13 @@ demo script.
       probe `SEND` on the same session (frames from one session are processed in order). |
 | 2026-11-25 | `JsonPath.read` is generic: `String.valueOf(JsonPath.read(...))` silently infers `char[]` and
       throws `ClassCastException`. Bind the result to `Object` first. |
+| 2026-11-25 | Frontend stack pinned by what npm resolved: Vite 8, React 19, TypeScript 7, Tailwind 4,
+      Vitest 5, MSW 3, React Router 7, React Query 5. |
+| 2026-11-25 | Axios uses the **fetch** adapter: a probe test proved MSW 3 intercepts `fetch` but not
+      jsdom's `XMLHttpRequest`, so the default XHR adapter would leave every component test unmocked. |
+| 2026-11-25 | `withXSRFToken: true` on the Axios instance. Axios withholds the CSRF header on cross-origin
+      requests by default, which would break the deployed Vercel → Render double-submit flow. |
+| 2026-11-25 | TypeScript 7 removed `baseUrl`; the `@/*` alias uses relative `paths` (`./src/*`). |
+| 2026-11-25 | MSW 3 renamed `listen({ onUnhandledRequest })` to `listen({ onUnhandledFrame })`. |
+| 2026-11-25 | Tailwind 4 via `@tailwindcss/vite` and CSS variables — no `tailwind.config.js`. shadcn
+      primitives (`button`, `card`) are vendored copies rather than CLI output, so installs stay deterministic. |
