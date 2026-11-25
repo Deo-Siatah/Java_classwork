@@ -1,7 +1,7 @@
 # Build Plan & Status
 
 Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = current phase ·
-**REMAINING** = not started. Last updated: **2026-11-24**.
+**REMAINING** = not started. Last updated: **2026-11-25**.
 
 | Phase | Title | Status |
 | :--- | :--- | :--- |
@@ -11,7 +11,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 3 | Domain entities + repositories | **DONE** |
 | 4 | Order processing service (stock deduction, totals, alerts) | **DONE** |
 | 5 | REST API + admin auth | **DONE** |
-| 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | REMAINING |
+| 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | **DONE** |
 | 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | REMAINING |
 | 8 | Customer order view `/order` | REMAINING |
 | 9 | Admin dashboard `/admin` (auth gate, KPIs, 3 tabs, restock) | REMAINING |
@@ -101,11 +101,20 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
       `CsrfConfigurer` no longer exposes the filter's denied handler
 - [x] 38 API tests green; full suite **77/77 green**
 
-## Phase 6 — WebSocket (REMAINING)
+## Phase 6 — WebSocket — DONE (2026-11-25)
 
-STOMP endpoint `/ws-stock-alerts` with SockJS fallback, `/topic/reports` on every order,
-`/topic/alerts` on post-deduction `quantity < min_threshold`. Gate: real STOMP client receives both
-payload shapes.
+- [x] `WebSocketConfig`: `@EnableWebSocketMessageBroker`, simple broker `/topic`, app prefix `/app`, and
+      **two** endpoint registrations on `/ws-stock-alerts` — bare (native `ws://`) plus `.withSockJS()` —
+      both restricted to the `app.cors.allowed-origins` list
+- [x] `SalesUpdate(BigDecimal grandTotal, List<BranchSales> branchSales)` payload for `/topic/reports`
+- [x] `RealtimePublisher`: `@TransactionalEventListener(AFTER_COMMIT)` on `OrderPlacedEvent` sends the
+      report snapshot to `/topic/reports` and each `LowStockAlert` to `/topic/alerts`
+- [x] `RealtimeTestBase`: `RANDOM_PORT` Spring context, test-DB `@DynamicPropertySource`, truncation per
+      test, native + SockJS `WebSocketStompClient` factories with a shared task scheduler, probe-echo
+      subscription barrier
+- [x] `StockRealtimeTopicTest` against a real broker: reports over native WebSocket, alerts over SockJS,
+      and reports still flowing when nothing is below threshold
+- [x] Full suite **80/80 green**
 
 ## Phase 7 — Frontend scaffold (REMAINING)
 
@@ -156,3 +165,11 @@ demo script.
 | 2026-11-24 | Added a root `pom.xml` aggregator (`pom` packaging, module `backend`) because vscode-java's Maven
       importer only checks the workspace root for `pom.xml`; without it the monorepo became an "invisible
       project" with a bare JRE classpath and thousands of false errors. Builds still use `backend\mvnw.cmd`. |
+| 2026-11-25 | `/ws-stock-alerts` is registered **twice**: once bare for native WebSocket clients and once
+      `.withSockJS()`. A single SockJS-only registration answers the raw `ws://` upgrade with 400. |
+| 2026-11-25 | Realtime publishing is a `@TransactionalEventListener(AFTER_COMMIT)`, so a rolled-back order can
+      never broadcast a total the database rejected. |
+| 2026-11-25 | The simple broker does not send `RECEIPT` frames for `SUBSCRIBE`, so tests synchronise with a
+      probe `SEND` on the same session (frames from one session are processed in order). |
+| 2026-11-25 | `JsonPath.read` is generic: `String.valueOf(JsonPath.read(...))` silently infers `char[]` and
+      throws `ClassCastException`. Bind the result to `Object` first. |
