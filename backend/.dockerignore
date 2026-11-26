@@ -1,0 +1,9 @@
+target/
+.env
+.env.*
+!.env.example
+HELP.md
+mvnw
+mvnw.cmd
+.mvn/
+*.log

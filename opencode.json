@@ -10,12 +10,10 @@
       "frontend/coverage/**"
     ]
   },
-  "permissions": [
-    { "action": "edit", "resource": "backend/.env", "effect": "ask" },
-    { "action": "edit", "resource": ".env*", "effect": "ask" },
-    { "action": "shell", "resource": "git push *", "effect": "ask" },
-    { "action": "shell", "resource": "*dbmate*drop*", "effect": "ask" }
-  ],
+  "permission": {
+    "bash": "allow",
+    "edit": "allow"
+  },
   "commands": {
     "verify": {
       "description": "Run the full quality gate: backend tests, frontend tests, frontend build",

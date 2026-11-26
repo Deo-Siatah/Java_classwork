@@ -9,8 +9,8 @@ describe("App routing", () => {
   it("shows the customer order placeholder at /order", () => {
     renderWithProviders(<App />, "/order");
 
-    expect(screen.getByRole("heading", { name: /place an order/i })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /admin/i })).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("heading", { name: /new order/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /dashboard/i })).toHaveAttribute("href", "/admin");
   });
 
   it("shows the admin sign-in gate at /admin", async () => {
@@ -23,7 +23,7 @@ describe("App routing", () => {
   it("sends the root path to the order page", () => {
     renderWithProviders(<App />, "/");
 
-    expect(screen.getByRole("heading", { name: /place an order/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /new order/i })).toBeInTheDocument();
   });
 
   it("shows a not-found page for an unknown path", () => {

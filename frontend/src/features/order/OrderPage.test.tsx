@@ -77,10 +77,15 @@ async function pickNakuru(user: ReturnType<typeof userEvent.setup>) {
   await screen.findByText("Tusker Lager 500ml");
 }
 
+async function pickNairobi(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("button", { name: "NAIROBI" }));
+  await screen.findByText("Tusker Lager 500ml");
+}
+
 async function findCustomer(user: ReturnType<typeof userEvent.setup>, phone = "0712345678") {
-  await user.type(screen.getByLabelText(/phone/i), phone);
-  await user.click(screen.getByRole("button", { name: /find customer/i }));
-  await screen.findByText(/ordering for/i);
+  await user.type(screen.getByLabelText(/mobile number/i), phone);
+  await user.click(await screen.findByRole("button", { name: /continue as wanjiku kamau/i }));
+  await screen.findByText(/ordering for wanjiku kamau/i);
 }
 
 describe("OrderPage", () => {
@@ -89,7 +94,7 @@ describe("OrderPage", () => {
     customerSearch(wanjiku);
   });
 
-  it("offers only the three customer branches", async () => {
+  it("offers every branch, Nairobi HQ included", async () => {
     renderWithProviders(<OrderPage />);
 
     // Await each one: React appends the buttons as separate DOM nodes, so a synchronous query can
@@ -97,7 +102,7 @@ describe("OrderPage", () => {
     expect(await screen.findByRole("button", { name: "NAKURU" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "MOMBASA" })).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "KISUMU" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "NAIROBI" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "NAIROBI" })).toBeInTheDocument();
   });
 
   it("shows the chosen branch catalogue with live stock and disables sold-out drinks", async () => {
@@ -153,6 +158,40 @@ describe("OrderPage", () => {
     });
   });
 
+  it("places an order for Nairobi using Nairobi's branch id", async () => {
+    const branches = [
+      { branchId: 4, branchName: "NAIROBI", location: "Nairobi" },
+      { branchId: 1, branchName: "NAKURU", location: "Nakuru" },
+      { branchId: 2, branchName: "MOMBASA", location: "Mombasa" },
+      { branchId: 3, branchName: "KISUMU", location: "Kisumu" },
+    ];
+    let sent: PlaceOrderRequest | undefined;
+    server.use(
+      http.get("*/api/branches", () => HttpResponse.json(branches)),
+      http.get("*/api/inventory/4", () => HttpResponse.json([tusker, soldOutCoke])),
+      http.post("*/api/orders", async ({ request }) => {
+        sent = (await request.json()) as PlaceOrderRequest;
+        return HttpResponse.json({ ...order, branchName: "NAIROBI" }, { status: 201 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+
+    await pickNairobi(user);
+    await user.click(screen.getByRole("button", { name: "Add Tusker Lager 500ml" }));
+    await findCustomer(user);
+    await user.click(screen.getByRole("button", { name: /place order/i }));
+
+    expect(await screen.findByRole("heading", { name: /order #42 placed/i })).toBeInTheDocument();
+    expect(screen.getByText(/NAIROBI/)).toBeInTheDocument();
+    expect(sent).toEqual({
+      customerId: wanjiku.customerId,
+      branchId: 4,
+      items: [{ drinkId: tusker.drinkId, quantity: 1 }],
+    });
+  });
+
   it("reports a 409 and refreshes stock instead of pretending the order worked", async () => {
     let inventoryCalls = 0;
     server.use(
@@ -192,8 +231,7 @@ describe("OrderPage", () => {
     const user = userEvent.setup();
     renderWithProviders(<OrderPage />);
 
-    await user.type(screen.getByLabelText(/phone/i), "0799999999");
-    await user.click(screen.getByRole("button", { name: /find customer/i }));
+    await user.type(screen.getByLabelText(/mobile number/i), "0799999999");
     await screen.findByText(/no customer found/i);
 
     await user.type(screen.getByLabelText(/full name/i), "Achieng Otieno");
@@ -201,5 +239,26 @@ describe("OrderPage", () => {
 
     expect(await screen.findByText(/ordering for achieng otieno/i)).toBeInTheDocument();
     expect(registered).toEqual({ fullName: "Achieng Otieno", phoneNumber: "0799999999" });
+  });
+
+  it("checks the phone automatically and lets the customer confirm their name", async () => {
+    let lookupCalls = 0;
+    server.use(
+      http.get("*/api/customers", () => {
+        lookupCalls += 1;
+        return HttpResponse.json(wanjiku);
+      }),
+    );
+
+    const user = userEvent.setup();
+    renderWithProviders(<OrderPage />);
+    await user.type(screen.getByLabelText(/mobile number/i), "0712345678");
+
+    expect(await screen.findByRole("button", { name: /continue as wanjiku kamau/i })).toBeInTheDocument();
+    expect(lookupCalls).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /find customer/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /continue as wanjiku kamau/i }));
+    expect(screen.getByText(/ordering for wanjiku kamau/i)).toBeInTheDocument();
   });
 });

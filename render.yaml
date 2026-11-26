@@ -1,0 +1,38 @@
+# Render blueprint for the Spring Boot API.
+#
+# Neon is a separate managed service: create the database, run the dbmate migrations from a
+# developer machine, then paste the connection string into DATABASE_URL in the Render dashboard.
+services:
+  - type: web
+    name: drinks-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # libpq-style Neon URL (postgresql://user:pass@host/db?sslmode=require); DataSourceConfig
+      # converts it to a JDBC URL. sync: false means "prompt in the dashboard, never commit".
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_TTL_SECONDS
+        value: "28800"
+      # Vercel -> Render is cross-site, so the admin cookie needs SameSite=None; Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: "None"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=75"

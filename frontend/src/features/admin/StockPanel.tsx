@@ -38,32 +38,34 @@ export function StockPanel() {
   }
 
   return (
-    <Card>
+    <Card className="overflow-hidden border-0 shadow-[0_12px_45px_-32px_rgba(15,23,42,0.38)] ring-1 ring-slate-200/80">
       <CardHeader>
         <CardTitle>Stock monitor</CardTitle>
         <CardDescription>Every branch, including Nairobi HQ. Restock a drink here.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <table className="w-full text-left text-sm">
-          <thead className="text-muted-foreground">
+      <CardContent className="space-y-5">
+        {inventory.data?.some((row) => row.belowThreshold) ? <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm"><span className="size-2 rounded-full bg-destructive" /><span className="font-semibold text-red-900">{inventory.data.filter((row) => row.belowThreshold).length} stock items are below their required level.</span></div> : null}
+        <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="bg-slate-50 text-muted-foreground">
             <tr>
-              <th className="pb-2 font-medium">Branch</th>
-              <th className="pb-2 font-medium">Drink</th>
-              <th className="pb-2 font-medium">Stock</th>
+              <th className="px-3 py-3 font-semibold">Branch</th>
+              <th className="px-3 py-3 font-semibold">Drink</th>
+              <th className="px-3 py-3 font-semibold">Stock health</th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {inventory.data?.map((row) => (
               <tr key={`${row.branchId}-${row.drinkId}`}>
-                <td className="py-2">{row.branchName}</td>
-                <td className="py-2">{row.drinkName}</td>
-                <td className="py-2">
-                  <span className={row.belowThreshold ? "font-medium text-destructive" : ""}>
+                <td className="px-3 py-3 font-semibold">{row.branchName}</td>
+                <td className="px-3 py-3">{row.drinkName}</td>
+                <td className="px-3 py-3">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${row.belowThreshold ? "bg-red-50 text-destructive" : "bg-emerald-50 text-emerald-700"}`}>
                     {row.quantity} units
                   </span>
                   {row.belowThreshold ? (
-                    <span className="ml-2 text-xs uppercase tracking-wide text-destructive">
-                      below {row.threshold}
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      of {row.threshold} required
                     </span>
                   ) : null}
                 </td>
@@ -71,15 +73,16 @@ export function StockPanel() {
             ))}
           </tbody>
         </table>
+        </div>
 
-        <form className="flex flex-wrap items-end gap-2 border-t pt-4" onSubmit={submit}>
+        <form className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-50 p-4" onSubmit={submit}>
           <div className="grid gap-1">
             <label className="text-sm font-medium" htmlFor="restock-branch">
               Branch
             </label>
             <select
               id="restock-branch"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
               value={selectedBranchId ?? ""}
               onChange={(event) => setBranchId(Number(event.target.value))}
             >
@@ -96,7 +99,7 @@ export function StockPanel() {
             </label>
             <select
               id="restock-drink"
-              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-10 rounded-lg border border-input bg-white px-3 text-sm"
               value={selectedDrinkId ?? ""}
               onChange={(event) => setDrinkId(Number(event.target.value))}
             >
@@ -115,12 +118,12 @@ export function StockPanel() {
               id="restock-quantity"
               type="number"
               min={1}
-              className="h-10 w-24 rounded-md border border-input bg-background px-3 text-sm"
+              className="h-10 w-24 rounded-lg border border-input bg-white px-3 text-sm"
               value={quantity}
               onChange={(event) => setQuantity(event.target.value)}
             />
           </div>
-          <Button type="submit" disabled={restock.isPending || parsedQuantity < 1}>
+          <Button type="submit" className="h-10 rounded-lg font-bold" disabled={restock.isPending || parsedQuantity < 1}>
             {restock.isPending ? "Restocking…" : "Restock"}
           </Button>
         </form>

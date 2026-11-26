@@ -13,9 +13,6 @@ import type {
   PlaceOrderRequest,
 } from "@/types/api";
 
-/** Nairobi HQ administers stock but is not orderable from the customer surface. */
-export const CUSTOMER_BRANCHES = ["NAKURU", "MOMBASA", "KISUMU"] as const;
-
 function isHttpStatus(error: unknown, status: number): boolean {
   return axios.isAxiosError(error) && error.response?.status === status;
 }
@@ -35,11 +32,8 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
 export function useBranches() {
   return useQuery({
     queryKey: queryKeys.branches,
+    // Keep every branch returned by the API; Nairobi is available for customer orders too.
     queryFn: async () => (await api.get<Branch[]>("/api/branches")).data,
-    select: (branches) =>
-      branches.filter((branch) =>
-        (CUSTOMER_BRANCHES as readonly string[]).includes(branch.branchName),
-      ),
   });
 }
 
