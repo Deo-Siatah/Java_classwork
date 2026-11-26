@@ -62,6 +62,10 @@ function Dashboard({ admin }: { admin: Admin }) {
     setAlerts((current) => [alert, ...current].slice(0, 3));
     void queryClient.invalidateQueries({ queryKey: queryKeys.allInventory });
     void queryClient.invalidateQueries({ queryKey: ["reports"] });
+  }, () => {
+    // A committed order changes sales, customer activity, and stock even when no alert was triggered.
+    void queryClient.invalidateQueries({ queryKey: ["reports"] });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.allInventory });
   });
 
   return (

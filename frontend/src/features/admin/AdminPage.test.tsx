@@ -12,6 +12,7 @@ import type {
   CustomerOrder,
   Drink,
   RestockRequest,
+  SalesUpdate,
   StockAlert,
 } from "@/types/api";
 
@@ -178,6 +179,74 @@ describe("AdminPage", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: /dismiss/i }));
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("refreshes sales, customer activity, and stock from the reports topic", async () => {
+    authenticated = true;
+    let currentTotal = 12345.5;
+    let currentStock = stock(5);
+    let currentOrders = customerOrders;
+    let totalCalls = 0;
+    let stockCalls = 0;
+    let orderCalls = 0;
+    server.use(
+      http.get("*/api/reports/grand-total", () => {
+        totalCalls += 1;
+        return HttpResponse.json({ branchSales, grandTotal: currentTotal });
+      }),
+      http.get("*/api/inventory", () => {
+        stockCalls += 1;
+        return HttpResponse.json(currentStock);
+      }),
+      http.get("*/api/reports/customer-orders", () => {
+        orderCalls += 1;
+        return HttpResponse.json(currentOrders);
+      }),
+    );
+    renderWithProviders(<AdminPage />);
+
+    expect(await screen.findByText(/12,345\.50/)).toBeInTheDocument();
+    expect(await screen.findByText("Wanjiku Kamau")).toBeInTheDocument();
+    await waitFor(() => expect(stockCalls).toBeGreaterThan(0));
+
+    currentTotal = 54321;
+    currentStock = stock(2);
+    currentOrders = [
+      ...customerOrders,
+      {
+        orderId: 4,
+        customerName: "Achieng Otieno",
+        phoneNumber: "0799999999",
+        branchName: "MOMBASA",
+        orderDate: "2026-11-26T09:00:00Z",
+        amount: 800,
+      },
+    ];
+    act(() => {
+      subscribers.get("/topic/reports")?.({
+        body: JSON.stringify({
+          grandTotal: 54321,
+          branchSales: [
+            { branchName: "NAKURU", sales: 40000 },
+            { branchName: "MOMBASA", sales: 10000 },
+            { branchName: "KISUMU", sales: 4321 },
+            { branchName: "NAIROBI", sales: 0 },
+          ],
+        } satisfies SalesUpdate),
+      });
+    });
+
+    expect(await screen.findByText(/54,321\.00/)).toBeInTheDocument();
+    expect(await screen.findByText("Achieng Otieno")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(totalCalls).toBeGreaterThan(1);
+      expect(orderCalls).toBeGreaterThan(1);
+      expect(stockCalls).toBeGreaterThan(1);
+    });
+
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: /^stock$/i }));
+    expect(await screen.findByText(/2 units/)).toBeInTheDocument();
   });
 
   it("restocks through the mutation and refreshes the stock monitor", async () => {
