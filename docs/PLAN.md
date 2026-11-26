@@ -41,6 +41,8 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 - [x] `dbmate up` applied to **dev** Neon database — status `[X] [X]`
 - [x] `dbmate up` applied to **test** Neon database — status `[X] [X]`
 - [x] Down-migrations written for both
+- [x] `20261126120003_seed_inventory.sql` (2026-11-26): opening stock for every branch × drink pair.
+      Without it `inventory` was empty, so the catalogue rendered nothing and restock returned 404
 
 ## Phase 2 — Backend test harness — DONE (2026-11-23)
 
@@ -239,3 +241,11 @@ demo script.
       intermittent "unable to find" failures that were pure scheduling noise. |
 | 2026-11-26 | Tests await each rendered button individually — the MutationObserver can fire between DOM
       appends of a list, so `findByRole` on the first item followed by `getByRole` on the rest races. |
+| 2026-11-26 | Opening stock lives in a migration (`20261126120003_seed_inventory.sql`, 4 branches × 10
+      drinks, 12–59 units, threshold 10, `ON CONFLICT DO NOTHING`). The first two migrations seeded only
+      reference data, so `inventory` was empty: the catalogue showed nothing and `POST
+      /api/inventory/restock` matched zero rows and answered 404. Tests truncate `inventory` before each
+      test, so the seed cannot leak into assertions. |
+| 2026-11-26 | The **test** Neon branch rejects its stored credentials (`password authentication failed for
+      user 'neondb_owner'` over both lib/pq and JDBC), so `DATABASE_URL_TEST` must be refreshed from the
+      Neon console before `dbmate up` / `mvnw test` can run again. Dev credentials are unaffected. |
