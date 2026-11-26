@@ -24,5 +24,8 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     css: false,
     restoreMocks: true,
+    // This project also builds and runs a JVM; seven parallel jsdom workers exhaust an 8 GB box.
+    fileParallelism: false,
+    maxWorkers: 1,
   },
 });

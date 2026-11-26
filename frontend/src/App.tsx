@@ -1,6 +1,6 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 
-import { AdminPage } from "@/routes/AdminPage";
+import { AdminPage } from "@/features/admin/AdminPage";
 import { NotFoundPage } from "@/routes/NotFoundPage";
 import { OrderPage } from "@/features/order/OrderPage";
 

@@ -16,6 +16,20 @@ export const handlers = [
       { branchId: 4, branchName: "NAIROBI", location: "Nairobi HQ" },
     ]),
   ),
+  // Tests start signed out; admin tests override this with their own session.
+  http.get("*/api/auth/me", () =>
+    HttpResponse.json(
+      {
+        timestamp: "2026-11-25T00:00:00Z",
+        status: 401,
+        error: "Unauthorized",
+        message: "Admin sign-in required",
+        path: "/api/auth/me",
+        details: [],
+      },
+      { status: 401 },
+    ),
+  ),
 ];
 
 export const server = setupServer(...handlers);

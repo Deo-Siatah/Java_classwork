@@ -92,9 +92,11 @@ describe("OrderPage", () => {
   it("offers only the three customer branches", async () => {
     renderWithProviders(<OrderPage />);
 
+    // Await each one: React appends the buttons as separate DOM nodes, so a synchronous query can
+    // observe a half-committed list.
     expect(await screen.findByRole("button", { name: "NAKURU" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "MOMBASA" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "KISUMU" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "MOMBASA" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "KISUMU" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "NAIROBI" })).not.toBeInTheDocument();
   });
 

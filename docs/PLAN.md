@@ -14,7 +14,7 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 | 6 | WebSocket (STOMP `/topic/reports`, `/topic/alerts`) | **DONE** |
 | 7 | Frontend scaffold (Vite, TS, Tailwind, shadcn, clients) | **DONE** |
 | 8 | Customer order view `/order` | **DONE** |
-| 9 | Admin dashboard `/admin` (auth gate, KPIs, 3 tabs, restock) | REMAINING |
+| 9 | Admin dashboard `/admin` (auth gate, KPIs, 3 tabs, restock) | **DONE** |
 | 10 | Deployment artifacts + docs | REMAINING |
 
 ---
@@ -147,10 +147,25 @@ Status legend: **DONE** = implemented, tested, committed · **IN PROGRESS** = cu
 - [x] Receipt card with server total and line subtotals
 - [x] 13 new tests (7 cart, 6 page); frontend suite **26/26 green**; `npm run build` green; red observed first
 
-## Phase 9 — Admin dashboard `/admin` (REMAINING)
+## Phase 9 — Admin dashboard `/admin` — DONE (2026-11-26)
 
-Login gate (JWT cookie via `POST /api/auth/login`), KPI cards, `/topic/alerts` toasts, tabs: customer
-activity, branch breakdown, stock monitor + restock. Gate: tests for auth gate, alert toast, restock mutation.
+- [x] `features/admin/hooks.ts` — session probe (`401 → null`), login, logout, grand total, sales by
+      branch, customer orders, all-branch stock, all branches (Nairobi included), drinks, restock
+- [x] Login gate: the dashboard never renders before `GET /api/auth/me` answers; a 401 shows
+      "Admin sign-in"; signing in stores the session in the query cache and reveals the KPIs
+- [x] Sign-out clears the local session even if the request fails, so a dead cookie cannot strand the UI
+- [x] KPI card with the formatted grand total; **Branch breakdown** lists all four branches including
+      branches with zero sales
+- [x] **Customer activity** table (customer, phone, branch, amount) driven by
+      `GET /api/reports/customer-orders`
+- [x] **Stock monitor**: all-branch table, below-threshold rows flagged, restock form posting
+      `{branchId, drinkId, quantity}` and refetching stock plus reports
+- [x] `/topic/alerts` via `useStockAlerts`: toasts with drink, branch, remaining quantity and threshold,
+      dismissable, and each alert invalidates the stock/report queries — the socket is built once and the
+      callback lives in a ref, so re-renders never reconnect
+- [x] 6 admin tests (gate, sign-in, alert toast, restock, tabs, sign-out); frontend suite **32/32 green**
+      on three consecutive runs; `npm run build` green; red observed first
+- [x] Test harness hardened for this machine: single Vitest worker, 5 s Testing Library async timeout
 
 ## Phase 10 — Deployment + docs (REMAINING)
 
@@ -212,3 +227,15 @@ demo script.
       availability that does not exist. |
 | 2026-11-25 | A 404 from `GET /api/customers?phone=` is a normal "not registered" answer, so the query
       maps it to `null` instead of entering an error state. |
+| 2026-11-26 | Admin session probe maps 401 to `null` (same trick as the customer lookup). Login and logout
+      write the query cache directly; logout also clears locally when the request fails. |
+| 2026-11-26 | `useStockAlerts` builds the STOMP client once and keeps the callback in a ref. Rebuilding on
+      every render would reconnect on each keystroke; a malformed frame is swallowed rather than thrown. |
+| 2026-11-26 | Admin reuses `queryKeys.branches` for the unfiltered list while the customer page filters via
+      `select` — React Query caches the raw response, so `select` is per-observer and costs no extra request. |
+| 2026-11-26 | Vitest runs with `fileParallelism: false` / `maxWorkers: 1`: seven parallel jsdom workers
+      aborted the process (exit 134 / 0xC0000409) when free RAM fell under ~0.3 GB. |
+| 2026-11-26 | Testing Library async timeout raised to 5 s; on a starved box the 1 s default produced
+      intermittent "unable to find" failures that were pure scheduling noise. |
+| 2026-11-26 | Tests await each rendered button individually — the MutationObserver can fire between DOM
+      appends of a list, so `findByRole` on the first item followed by `getByRole` on the rest races. |

@@ -13,10 +13,10 @@ describe("App routing", () => {
     expect(screen.getByRole("link", { name: /admin/i })).toHaveAttribute("href", "/admin");
   });
 
-  it("shows the admin placeholder at /admin", () => {
+  it("shows the admin sign-in gate at /admin", async () => {
     renderWithProviders(<App />, "/admin");
 
-    expect(screen.getByRole("heading", { name: /admin dashboard/i })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /admin sign-in/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /order/i })).toHaveAttribute("href", "/order");
   });
 

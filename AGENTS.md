@@ -157,7 +157,7 @@ No implementation PR without tests. A behaviour that only exists in code and not
 ## Definition of done (per phase)
 
 - Failing tests were written first and observed failing.
-- `cd backend; .\mvnw.cmd test` green; `cd frontend; npm run test -- --run; npm run build` green.
+- `cd backend; .\mvnw.cmd test` green; `cd frontend; npx vitest run; npm run build` green.
 - No secrets, no `*.env` content, no `target/` in git.
 - `docs/PLAN.md` status updated.
 - Commit made with a conventional message.
