@@ -36,16 +36,27 @@ public class SecurityConfig {
     }
 
     @Bean
+    public CookieCsrfTokenRepository csrfTokenRepository(CookieProperties properties) {
+        CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
+        repository.setCookieCustomizer(cookie -> cookie
+                .path("/")
+                .secure(properties.secure())
+                .sameSite(properties.sameSite() == null ? "Lax" : properties.sameSite()));
+        return repository;
+    }
+
+    @Bean
     public SecurityFilterChain apiSecurity(
             HttpSecurity http,
             JwtAuthFilter jwtAuthFilter,
+            CookieCsrfTokenRepository csrfTokenRepository,
             CsrfErrorBodyFilter csrfErrorBodyFilter,
             RestAuthenticationEntryPoint authenticationEntryPoint,
             RestAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
                 // Cookie auth means CSRF must stay on. Login is exempt because the client has no token yet.
                 .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(csrfTokenRepository)
                         .csrfTokenRequestHandler(cookieFriendlyTokenHandler())
                         // Only admin mutations ride on the auth cookie, so only they need CSRF. The open
                         // customer surface and login have no session to forge.
@@ -64,6 +75,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/ws-stock-alerts/**", "/actuator/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/branches", "/api/drinks").permitAll()
                         // exact path first: all-branch stock is admin-only, per-branch stock is public

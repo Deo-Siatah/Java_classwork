@@ -84,6 +84,18 @@ class AuthApiTest extends ApiTestBase {
     }
 
     @Test
+    void csrfEndpointReturnsTheTokenAndSetsTheMatchingCookie() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andReturn();
+
+        Cookie csrfCookie = result.getResponse().getCookie("XSRF-TOKEN");
+        assertThat(csrfCookie).isNotNull();
+        assertThat(result.getResponse().getContentAsString()).contains(csrfCookie.getValue());
+    }
+
+    @Test
     void logoutClearsTheCookie() throws Exception {
         Cookie session = adminSession();
 

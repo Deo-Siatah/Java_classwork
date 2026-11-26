@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+import { http, HttpResponse } from "msw";
 
+import { server } from "@/test/server";
 import type { Branch } from "@/types/api";
 
 describe("api client", () => {
@@ -8,10 +10,25 @@ describe("api client", () => {
     const { api } = await import("./api");
 
     expect(api.defaults.withCredentials).toBe(true);
-    expect(api.defaults.withXSRFToken).toBe(true);
-    expect(api.defaults.xsrfCookieName).toBe("XSRF-TOKEN");
-    expect(api.defaults.xsrfHeaderName).toBe("X-XSRF-TOKEN");
+    expect(api.defaults.withXSRFToken).toBe(false);
     expect(api.defaults.headers.common.Accept).toBe("application/json");
+  });
+
+  it("fetches the cross-origin CSRF token and sends it on admin mutations", async () => {
+    vi.resetModules();
+    const { api } = await import("./api");
+    let sentToken: string | null = null;
+    server.use(
+      http.get("*/api/auth/csrf", () => HttpResponse.json({ token: "csrf-test-token" })),
+      http.post("*/api/inventory/restock", ({ request }) => {
+        sentToken = request.headers.get("X-XSRF-TOKEN");
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+
+    await api.post("/api/inventory/restock", { branchId: 1, drinkId: 1, quantity: 2 });
+
+    expect(sentToken).toBe("csrf-test-token");
   });
 
   it("defaults to the local backend when VITE_API_BASE_URL is missing", async () => {

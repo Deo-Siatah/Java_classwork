@@ -8,6 +8,7 @@ import type { Branch } from "@/types/api";
  * `server.use(...)`; anything unmatched fails the test so a missing mock is never silent.
  */
 export const handlers = [
+  http.get("*/api/auth/csrf", () => HttpResponse.json({ token: "test-csrf-token" })),
   http.get("*/api/branches", () =>
     HttpResponse.json<Branch[]>([
       { branchId: 1, branchName: "NAKURU", location: "Nakuru CBD" },
